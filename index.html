@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>주간업무보고 작성기</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --indigo: #6366f1;
+    --purple: #8b5cf6;
+    --bg: #0f0f17;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+    --text: #e8e8f0;
+    --muted: #8888aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /* Header */
+  .header { margin-bottom: 36px; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(99,102,241,0.1);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #a5b4fc;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .pulse-dot {
+    width: 6px; height: 6px;
+    background: #6366f1;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  h1 {
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  h1 span { color: #818cf8; }
+  .subtitle { margin-top: 8px; font-size: 14px; color: var(--muted); font-weight: 300; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(12px);
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(99,102,241,0.2); }
+
+  .section-label {
+    display: flex; align-items: center; gap-10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #6366f1;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(99,102,241,0.15);
+  }
+  .section-icon { font-size: 14px; margin-right: 8px; }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  input[type="date"], textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    transition: all 0.2s;
+    color-scheme: dark;
+  }
+  input[type="date"]:focus, textarea:focus {
+    outline: none;
+    border-color: rgba(99,102,241,0.55);
+    background: rgba(99,102,241,0.06);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 110px;
+    line-height: 1.75;
+  }
+
+  /* Badges */
+  .badge-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge-this {
+    background: rgba(99,102,241,0.15);
+    border: 1px solid rgba(99,102,241,0.35);
+    color: #a5b4fc;
+  }
+  .badge-next {
+    background: rgba(139,92,246,0.15);
+    border: 1px solid rgba(139,92,246,0.35);
+    color: #c4b5fd;
+  }
+
+  /* Convert button */
+  .btn-convert {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: all 0.2s;
+    position: relative; overflow: hidden;
+    margin-top: 4px;
+  }
+  .btn-convert::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .btn-convert:hover::before { opacity: 1; }
+  .btn-convert:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,0.4); }
+  .btn-convert:active { transform: translateY(0); }
+  .btn-convert:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Spinner */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-box {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.25);
+    border-radius: 10px;
+    color: #fca5a5;
+    font-size: 13px;
+    display: none;
+  }
+
+  /* Output */
+  .output-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 16px;
+    display: none;
+  }
+  .output-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .output-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #6366f1;
+    text-transform: uppercase;
+  }
+  .btn-copy {
+    padding: 6px 14px;
+    background: rgba(99,102,241,0.12);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 8px;
+    color: #a5b4fc;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-copy:hover { background: rgba(99,102,241,0.22); border-color: rgba(99,102,241,0.5); }
+  .btn-copy.copied { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); color: #86efac; }
+
+  .output-text {
+    background: #070710;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 20px;
+    white-space: pre-wrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.85;
+    color: #c8c8e0;
+    min-height: 160px;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(99,102,241,0.2), transparent);
+    margin: 8px 0 20px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.25); border-radius: 3px; }
+
+  /* Fade in */
+  .fade-in { animation: fadeIn 0.5s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header fade-in">
+    <div class="header-badge">
+      <span class="pulse-dot"></span>
+      Weekly Report Generator
+    </div>
+    <h1>주간업무보고 <span>자동 변환기</span></h1>
+    <p class="subtitle">자연어로 입력하면 AI가 공식 양식으로 변환해드립니다 · 팀원 누구나 사용 가능</p>
+  </div>
+
+  <!-- Date Card -->
+  <div class="card fade-in">
+    <div class="section-label"><span class="section-icon">📅</span>기준 날짜</div>
+    <div class="field-label">날짜 선택</div>
+    <input type="date" id="dateInput">
+    <div class="badge-row" id="badgeRow"></div>
+  </div>
+
+  <!-- This Week -->
+  <div class="card fade-in">
+    <div class="section-label"><span class="section-icon">📌</span>금주 업무</div>
+    <div class="field-label">자유롭게 입력하세요</div>
+    <textarea id="thisWeekInput"
+      placeholder="예) 홍길동 - ABC 프로젝트 기획서 작성 완료, 내부 리뷰 미팅 진행&#10;김철수 - XYZ 시스템 개발 중, API 연동 테스트&#10;이영희 - 고객사 미팅 준비 및 제안서 검토"></textarea>
+  </div>
+
+  <!-- Next Week -->
+  <div class="card fade-in">
+    <div class="section-label"><span class="section-icon">🔜</span>차주 업무</div>
+    <div class="field-label">자유롭게 입력하세요</div>
+    <textarea id="nextWeekInput"
+      placeholder="예) 홍길동 - ABC 프로젝트 개발 착수&#10;김철수 - XYZ 배포 준비 및 QA 진행&#10;팀 전체 - 월례회의 참석 예정 (5/15 오전 10시)"></textarea>
+  </div>
+
+  <!-- Vacation -->
+  <div class="card fade-in">
+    <div class="section-label"><span class="section-icon">🏖️</span>휴가</div>
+    <div class="field-label">없으면 비워두세요</div>
+    <textarea id="vacationInput" style="min-height:80px;"
+      placeholder="예) 홍길동 5/12(월) 연차&#10;김철수 5/13~5/14 반차"></textarea>
+  </div>
+
+  <!-- Convert Button -->
+  <button class="btn-convert" id="convertBtn" onclick="convert()">
+    <span id="btnIcon">✨</span>
+    <span id="btnText">양식으로 변환하기</span>
+  </button>
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Output -->
+  <div class="output-card" id="outputCard">
+    <div class="output-header">
+      <div class="output-title">📋 변환 결과</div>
+      <button class="btn-copy" id="copyBtn" onclick="copyOutput()">복사</button>
+    </div>
+    <div class="divider"></div>
+    <div class="output-text" id="outputText"></div>
+  </div>
+
+</div>
+
+<script>
+  // Set today as default
+  const today = new Date();
+  document.getElementById('dateInput').value = today.toISOString().slice(0,10);
+  document.getElementById('dateInput').addEventListener('change', updateBadges);
+  updateBadges();
+
+  function getWeekRange(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const day = d.getDay(); // 0=Sun
+    let daysToNextMonday;
+    if (day === 0) {
+      daysToNextMonday = 1;
+    } else {
+      daysToNextMonday = 8 - day;
+    }
+    const nextMonday = new Date(d);
+    nextMonday.setDate(d.getDate() + daysToNextMonday);
+
+    const nextFriday = new Date(nextMonday);
+    nextFriday.setDate(nextMonday.getDate() + 4);
+
+    const weekAfterMonday = new Date(nextMonday);
+    weekAfterMonday.setDate(nextMonday.getDate() + 7);
+
+    const weekAfterFriday = new Date(nextMonday);
+    weekAfterFriday.setDate(nextMonday.getDate() + 11);
+
+    const fmt = dt => {
+      const m = String(dt.getMonth()+1).padStart(2,'0');
+      const d2 = String(dt.getDate()).padStart(2,'0');
+      return `${m}.${d2}`;
+    };
+    return {
+      thisWeek: { start: fmt(nextMonday), end: fmt(nextFriday) },
+      nextWeek: { start: fmt(weekAfterMonday), end: fmt(weekAfterFriday) }
+    };
+  }
+
+  function updateBadges() {
+    const dateStr = document.getElementById('dateInput').value;
+    const row = document.getElementById('badgeRow');
+    if (!dateStr) { row.innerHTML = ''; return; }
+    const { thisWeek, nextWeek } = getWeekRange(dateStr);
+    row.innerHTML = `
+      <span class="badge badge-this">금주&nbsp; ${thisWeek.start} ~ ${thisWeek.end}</span>
+      <span class="badge badge-next">차주&nbsp; ${nextWeek.start} ~ ${nextWeek.end}</span>
+    `;
+  }
+
+  function parseSection(text, tag) {
+    const re = new RegExp(`\\[${tag}_START\\]([\\s\\S]*?)\\[${tag}_END\\]`);
+    const m = text.match(re);
+    return m ? m[1].trim() : '';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+  function hideError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('convertBtn');
+    btn.disabled = on;
+    document.getElementById('btnIcon').innerHTML = on ? '<span class="spinner"></span>' : '✨';
+    document.getElementById('btnText').textContent = on ? '변환 중...' : '양식으로 변환하기';
+  }
+
+  async function convert() {
+    const dateStr = document.getElementById('dateInput').value;
+    const thisWeekText = document.getElementById('thisWeekInput').value.trim();
+    const nextWeekText = document.getElementById('nextWeekInput').value.trim();
+    const vacationText = document.getElementById('vacationInput').value.trim();
+
+    hideError();
+    if (!dateStr) { showError('날짜를 선택해주세요.'); return; }
+    if (!thisWeekText && !nextWeekText) { showError('금주 또는 차주 업무 내용을 입력해주세요.'); return; }
+
+    setLoading(true);
+    document.getElementById('outputCard').style.display = 'none';
+
+    const { thisWeek, nextWeek } = getWeekRange(dateStr);
+
+    const prompt = `당신은 주간업무보고 양식 전문가입니다. 아래 자연어 입력을 업무보고 형식으로 변환해주세요.
+
+규칙:
+- 프로젝트명/담당자는 대괄호로 묶기: [프로젝트명(담당자)]
+- 마감일이 있으면 (~날짜, 담당자) 형식 병기
+- 업무보고 문체로 간결하게 작성
+- 결과만 출력하고 설명 문구 없이 반환
+- 반드시 아래 태그로 섹션 구분해서 응답
+
+[금주_START]
+(금주 업무 변환 결과. 형식: [프로젝트명(담당자)]\\n  • 카테고리\\n   - 세부내용)
+[금주_END]
+
+[차주_START]
+(차주 업무 변환 결과. 동일 형식)
+[차주_END]
+
+[휴가_START]
+(휴가 내용, 없으면 없음)
+[휴가_END]
+
+---
+기준날짜: ${dateStr}
+금주 기간: ${thisWeek.start} ~ ${thisWeek.end}
+차주 기간: ${nextWeek.start} ~ ${nextWeek.end}
+
+금주 업무:
+${thisWeekText || '(없음)'}
+
+차주 업무:
+${nextWeekText || '(없음)'}
+
+휴가:
+${vacationText || '(없음)'}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API 오류 (${res.status})`);
+      }
+
+      const data = await res.json();
+      const raw = data.content.map(b => b.text || '').join('');
+
+      const thisResult = parseSection(raw, '금주');
+      const nextResult = parseSection(raw, '차주');
+      const vacResult  = parseSection(raw, '휴가');
+
+      const output =
+`---
+1. 날짜 : ${dateStr}
+
+2. 금주 일정 (${thisWeek.start} ~ ${thisWeek.end})
+${thisResult || ' (없음)'}
+
+3. 차주 일정 (${nextWeek.start} ~ ${nextWeek.end})
+${nextResult || ' (없음)'}
+
+4. 휴가
+ ${(vacResult && vacResult !== '없음') ? vacResult : '없음'}
+---`;
+
+      document.getElementById('outputText').textContent = output;
+      const card = document.getElementById('outputCard');
+      card.style.display = 'block';
+      card.classList.add('fade-in');
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    } catch (e) {
+      showError('변환 실패: ' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function copyOutput() {
+    const text = document.getElementById('outputText').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '복사됨!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
